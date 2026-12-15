@@ -1,18 +1,18 @@
 /*
-  Design tokens for this app: a fintech palette (white ground, blue action), Geist type, sharp
+  Design tokens for this app: a fintech palette (dark ground, blue action), Geist type, sharp
   radius. One button style, one card style, one control style.
 */
 :root {
-  --bg: #ffffff;
-  --surface: #f5f6f7;
-  --ink: #111111;
-  --muted: #6b6b6b;
+  --bg: #171717;
+  --surface: #232323;
+  --ink: #ffffff;
+  --muted: #9a9a9a;
   --action: #1a4be0;
   --action-ink: #ffffff;
   --line: color-mix(in oklab, var(--ink) 11%, transparent);
   --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
-  --positive: color-mix(in oklab, #1a7f37 72%, var(--ink));
-  --danger: color-mix(in oklab, #d92d20 72%, var(--ink));
+  --positive: color-mix(in oklab, #1a7f37 72%, #ffffff);
+  --danger: color-mix(in oklab, #d92d20 72%, #ffffff);
 
   --font-display:
     var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
