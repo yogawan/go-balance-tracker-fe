@@ -69,7 +69,7 @@ html {
 }
 body {
   margin: 0;
-  background: var(--surface);
+  background: #171717;
   color: var(--ink);
   font: 400 var(--t-body) / 1.55 var(--font-text);
   -webkit-font-smoothing: antialiased;
