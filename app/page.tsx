@@ -1,53 +1,80 @@
 "use client";
 
+import { useEffect } from "react";
 import { TransactionForm } from "@/components/TransactionForm";
 import { TransactionList } from "@/components/TransactionList";
+import { useTransactions } from "@/hooks/useTransactions";
+
+const USER_ID = "demo-user-123";
 
 export default function Home() {
-  const userId = "demo-user-123";
+  const {
+    transactions,
+    loading,
+    error,
+    cursor,
+    hasMore,
+    listTransactions,
+    createTransaction,
+    deleteTransaction,
+  } = useTransactions();
+
+  useEffect(() => {
+    listTransactions(USER_ID).catch(() => {});
+  }, [listTransactions]);
+
+  const handleLoadMore = () => {
+    if (cursor) {
+      listTransactions(USER_ID, undefined, 20, cursor).catch(() => {});
+    }
+  };
 
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "#f9fafb" }}>
-      <header style={{ backgroundColor: "white", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
-        <div style={{ maxWidth: "80rem", margin: "0 auto", padding: "1.5rem 1rem" }}>
-          <h1 style={{ fontSize: "1.875rem", fontWeight: "bold", color: "#111827" }}>
-            Go Balance Tracker
-          </h1>
-          <p style={{ color: "#4b5563", marginTop: "0.25rem" }}>
-            Manage your income and expenses
-          </p>
+    <>
+      <header className="app-header">
+        <div className="wrap">
+          <div className="brand">
+            <span className="brand__mark" aria-hidden="true">
+              G
+            </span>
+            <div>
+              <div className="brand__name">Go Balance Tracker</div>
+              <div className="brand__tagline">
+                Pemasukan dan pengeluaran harian Anda
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main style={{ maxWidth: "80rem", margin: "0 auto", padding: "2rem 1rem" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "2rem" }}>
-          <div>
-            <div style={{ backgroundColor: "white", borderRadius: "0.5rem", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
-              <div style={{ padding: "1.5rem 1.5rem", borderBottom: "1px solid #e5e7eb" }}>
-                <h2 style={{ fontSize: "1.25rem", fontWeight: "600", color: "#111827" }}>
-                  Tambah Transaksi
-                </h2>
-              </div>
-              <div style={{ padding: "1.5rem" }}>
-                <TransactionForm />
-              </div>
+      <main className="app-main">
+        <div className="wrap app-grid">
+          <section className="card">
+            <div className="card__head">
+              <h2>Tambah Transaksi</h2>
             </div>
-          </div>
+            <div className="card__body">
+              <TransactionForm createTransaction={createTransaction} />
+            </div>
+          </section>
 
-          <div>
-            <div style={{ backgroundColor: "white", borderRadius: "0.5rem", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
-              <div style={{ padding: "1.5rem 1.5rem", borderBottom: "1px solid #e5e7eb" }}>
-                <h2 style={{ fontSize: "1.25rem", fontWeight: "600", color: "#111827" }}>
-                  Riwayat Transaksi
-                </h2>
-              </div>
-              <div style={{ padding: "1.5rem" }}>
-                <TransactionList userId={userId} />
-              </div>
+          <section className="card">
+            <div className="card__head">
+              <h2>Riwayat Transaksi</h2>
             </div>
-          </div>
+            <div className="card__body">
+              <TransactionList
+                transactions={transactions}
+                loading={loading}
+                error={error}
+                hasMore={hasMore}
+                onLoadMore={handleLoadMore}
+                onDelete={deleteTransaction}
+              />
+            </div>
+          </section>
         </div>
       </main>
-    </div>
+    </>
   );
 }

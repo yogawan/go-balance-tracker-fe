@@ -1,113 +1,137 @@
 "use client";
 
-import { useState } from "react";
-import { useTransactions } from "@/hooks/useTransactions";
+import { useEffect, useId, useState } from "react";
 import { useApiError } from "@/hooks/useApiError";
-import { CreateTransactionRequest } from "@/types/transaction";
+import type {
+  CreateTransactionRequest,
+  Transaction,
+  TransactionType,
+} from "@/types/transaction";
 
-export function TransactionForm() {
-  const { createTransaction, loading, error } = useTransactions();
+interface TransactionFormProps {
+  createTransaction: (data: CreateTransactionRequest) => Promise<Transaction>;
+}
+
+const emptyForm: CreateTransactionRequest = {
+  type: "EXPENSE",
+  amount: "",
+  category: "",
+  description: "",
+};
+
+export function TransactionForm({ createTransaction }: TransactionFormProps) {
   const { getErrorMessage } = useApiError();
-  const [formData, setFormData] = useState<CreateTransactionRequest>({
-    type: "EXPENSE",
-    amount: "",
-    category: "",
-    description: "",
-  });
+  const typeId = useId();
+  const [formData, setFormData] = useState<CreateTransactionRequest>(emptyForm);
+  const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!successMessage) return;
+    const timer = setTimeout(() => setSuccessMessage(null), 4000);
+    return () => clearTimeout(timer);
+  }, [successMessage]);
+
+  const setType = (type: TransactionType) =>
+    setFormData((prev) => ({ ...prev, type }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
+    const amount = parseFloat(formData.amount);
+    if (Number.isNaN(amount) || amount <= 0) {
+      setSubmitError("Jumlah harus lebih besar dari 0");
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      const amount = parseFloat(formData.amount);
-      if (isNaN(amount) || amount <= 0) {
-        setSubmitError("Amount harus lebih besar dari 0");
-        return;
-      }
-
-      await createTransaction({
-        ...formData,
-        amount: amount.toFixed(2),
-      });
-
-      setFormData({
-        type: "EXPENSE",
-        amount: "",
-        category: "",
-        description: "",
-      });
-
-      alert("Transaksi berhasil dibuat");
+      await createTransaction({ ...formData, amount: amount.toFixed(2) });
+      setFormData(emptyForm);
+      setSuccessMessage("Transaksi berhasil dibuat");
     } catch (err) {
       setSubmitError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded">
-      {(error || submitError) && (
-        <div className="p-3 bg-red-50 text-red-600 rounded">
-          {error || submitError}
+    <form onSubmit={handleSubmit} className="form">
+      {submitError && (
+        <div className="form-banner form-banner--error" role="alert">
+          {submitError}
         </div>
       )}
+      {successMessage && (
+        <output className="form-banner form-banner--success">
+          {successMessage}
+        </output>
+      )}
 
-      <div>
-        <label htmlFor="type" className="block text-sm font-medium mb-1">
-          Tipe
-        </label>
-        <select
-          id="type"
-          value={formData.type}
-          onChange={(e) =>
-            setFormData({ ...formData, type: e.target.value as any })
-          }
-          className="w-full p-2 border rounded"
+      <div className="field">
+        <span id={`${typeId}-label`}>Tipe</span>
+        <div
+          className="seg"
+          role="radiogroup"
+          aria-labelledby={`${typeId}-label`}
         >
-          <option value="EXPENSE">Pengeluaran</option>
-          <option value="INCOME">Pemasukan</option>
-        </select>
+          <div className="seg__option seg__option--expense">
+            <input
+              type="radio"
+              id={`${typeId}-expense`}
+              name={typeId}
+              checked={formData.type === "EXPENSE"}
+              onChange={() => setType("EXPENSE")}
+            />
+            <label htmlFor={`${typeId}-expense`}>Pengeluaran</label>
+          </div>
+          <div className="seg__option seg__option--income">
+            <input
+              type="radio"
+              id={`${typeId}-income`}
+              name={typeId}
+              checked={formData.type === "INCOME"}
+              onChange={() => setType("INCOME")}
+            />
+            <label htmlFor={`${typeId}-income`}>Pemasukan</label>
+          </div>
+        </div>
       </div>
 
-      <div>
-        <label htmlFor="amount" className="block text-sm font-medium mb-1">
-          Jumlah
-        </label>
+      <div className="field">
+        <label htmlFor="amount">Jumlah</label>
         <input
           id="amount"
           type="number"
           step="0.01"
           min="0"
+          inputMode="decimal"
           placeholder="125000.50"
           value={formData.amount}
           onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
           required
-          className="w-full p-2 border rounded"
         />
       </div>
 
-      <div>
-        <label htmlFor="category" className="block text-sm font-medium mb-1">
-          Kategori
-        </label>
+      <div className="field">
+        <label htmlFor="category">Kategori</label>
         <input
           id="category"
           type="text"
-          placeholder="Food, Transport, etc"
+          placeholder="Makanan, Transportasi, dll"
           value={formData.category}
           onChange={(e) =>
             setFormData({ ...formData, category: e.target.value })
           }
           required
-          className="w-full p-2 border rounded"
         />
       </div>
 
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium mb-1">
-          Deskripsi (opsional)
-        </label>
+      <div className="field">
+        <label htmlFor="description">Deskripsi (opsional)</label>
         <textarea
           id="description"
           placeholder="Catatan tambahan"
@@ -115,17 +139,12 @@ export function TransactionForm() {
           onChange={(e) =>
             setFormData({ ...formData, description: e.target.value })
           }
-          className="w-full p-2 border rounded"
           rows={3}
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full p-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400"
-      >
-        {loading ? "Menyimpan..." : "Tambah Transaksi"}
+      <button type="submit" className="btn btn--primary" disabled={submitting}>
+        {submitting ? "Menyimpan..." : "Tambah Transaksi"}
       </button>
     </form>
   );
